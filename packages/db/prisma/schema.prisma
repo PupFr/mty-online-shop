@@ -1,0 +1,204 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  DRAFT
+  AWAITING_PAYMENT
+  PAID
+  MANUAL_REVIEW
+  FULFILLING
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum DeliveryStatus {
+  QUEUED
+  ASSIGNED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+}
+
+model User {
+  id          String    @id @default(cuid())
+  email       String    @unique
+  passwordHash String?
+  role        String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  profile     CustomerProfile?
+}
+
+model CustomerProfile {
+  id                    String   @id @default(cuid())
+  userId                 String   @unique
+  phone                  String?
+  preferredContactMethod String?
+  discreetPackaging      Boolean  @default(true)
+  user                   User     @relation(fields: [userId], references: [id])
+  addresses              Address[]
+}
+
+model Address {
+  id             String   @id @default(cuid())
+  customerId     String
+  line1          String
+  line2          String?
+  city           String
+  state          String
+  postalCode     String
+  country        String
+  latitude       Float?
+  longitude      Float?
+  customer       CustomerProfile @relation(fields: [customerId], references: [id])
+  createdAt      DateTime @default(now())
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String?
+  products    Product[]
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  description String?
+  isActive    Boolean  @default(true)
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id])
+  variants    ProductVariant[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ProductVariant {
+  id                 String   @id @default(cuid())
+  productId          String
+  sku                String   @unique
+  title              String
+  priceMinor         Int
+  inventoryAvailable Int      @default(0)
+  product            Product  @relation(fields: [productId], references: [id])
+  orderItems         OrderItem[]
+}
+
+model Cart {
+  id          String   @id @default(cuid())
+  customerId  String?
+  currency    String
+  items       CartItem[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model CartItem {
+  id          String   @id @default(cuid())
+  cartId      String
+  variantId   String
+  quantity    Int
+  unitPriceMinor Int
+  cart        Cart     @relation(fields: [cartId], references: [id])
+}
+
+model Order {
+  id                String      @id @default(cuid())
+  confirmationCode  String      @unique
+  customerId        String?
+  status            OrderStatus
+  subtotalMinor     Int
+  deliveryFeeMinor  Int
+  totalMinor        Int
+  discreetPackaging Boolean     @default(true)
+  riskFlags         String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  items             OrderItem[]
+  payments          Payment[]
+  deliveryJobs      DeliveryJob[]
+}
+
+model OrderItem {
+  id              String   @id @default(cuid())
+  orderId         String
+  variantId       String
+  quantity        Int
+  unitPriceMinor  Int
+  order           Order    @relation(fields: [orderId], references: [id])
+  variant         ProductVariant @relation(fields: [variantId], references: [id])
+}
+
+model Payment {
+  id                    String       @id @default(cuid())
+  orderId               String
+  provider              String
+  providerReference     String?
+  status                PaymentStatus
+  amountMinor           Int
+  rawLastStatusPayload  Json?
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+  order                 Order        @relation(fields: [orderId], references: [id])
+}
+
+model WebhookEvent {
+  id             String   @id @default(cuid())
+  provider       String
+  eventKey       String   @unique
+  signatureValid Boolean
+  payloadRaw     String
+  processedAt    DateTime?
+  createdAt      DateTime @default(now())
+}
+
+model DeliveryZone {
+  id                String   @id @default(cuid())
+  name              String
+  postalCodesCsv    String?
+  polygonGeoJson    String?
+  baseFeeMinor      Int
+  sameDayCutoffHour Int?
+  active            Boolean  @default(true)
+  jobs              DeliveryJob[]
+}
+
+model DeliveryJob {
+  id                 String         @id @default(cuid())
+  orderId            String
+  deliveryZoneId     String?
+  assignedDriverId   String?
+  status             DeliveryStatus
+  scheduledWindow    String?
+  proofOfDeliveryUri String?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  order              Order          @relation(fields: [orderId], references: [id])
+  zone               DeliveryZone?  @relation(fields: [deliveryZoneId], references: [id])
+}
+
+model InventoryMovement {
+  id             String   @id @default(cuid())
+  variantId      String
+  quantityDelta  Int
+  reason         String
+  referenceId    String?
+  createdAt      DateTime @default(now())
+}

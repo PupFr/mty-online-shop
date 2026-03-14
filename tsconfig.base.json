@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "baseUrl": ".",
+    "paths": {
+      "@mty/common/*": ["packages/common/src/*"],
+      "@mty/db/*": ["packages/db/src/*"],
+      "@mty/catalog/*": ["packages/catalog/src/*"],
+      "@mty/orders/*": ["packages/orders/src/*"],
+      "@mty/payments/*": ["packages/payments/src/*"],
+      "@mty/delivery/*": ["packages/delivery/src/*"],
+      "@mty/notifications/*": ["packages/notifications/src/*"],
+      "@mty/ui/*": ["packages/ui/src/*"]
+    }
+  }
+}
